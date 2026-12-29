@@ -1,0 +1,161 @@
+// Runtime state for the Slint port of meta-shell's original ui-template.
+// Every size/color here is taken from examples/ui-template.json and theme.json
+// (ui_scale 1.35), not invented.
+
+export struct WorkspaceData {
+    id: int,
+    name: string,
+    label: string,
+    active: bool,
+    urgent: bool,
+    windows-width: float,
+    window-count: int,
+    overflow: string,
+    overflow-x: float,
+    overflow-width: float,
+    order: int,
+}
+
+export struct WindowData {
+    id: string,
+    workspace-id: int,
+    focused: bool,
+    minimized: bool,
+    tile-x: float,
+    order: int,
+    has-icon: bool,
+    icon: image,
+}
+
+export struct BarDot {
+    active: bool,
+}
+
+export struct TopSegment {
+    kind: int,
+    color: color,
+    fraction: float,
+    width: float,
+    height: float,
+    radius: float,
+}
+
+export struct TrayData {
+    id: string,
+    title: string,
+    col: int,
+    row: int,
+    attention: bool,
+    has-icon: bool,
+    letter: string,
+    icon: image,
+}
+
+export global State {
+    in-out property <[WorkspaceData]> workspaces;
+    in-out property <[WindowData]> windows;
+    in-out property <[TrayData]> tray;
+    in-out property <[float]> visualizer;
+    in-out property <int> workspace-count: 0;
+    in-out property <int> tray-cols: 0;
+    in-out property <float> tray-width: 0.0;
+    in-out property <float> tray-height: 0.0;
+    in-out property <float> tray-cell: 18.0;
+    in-out property <float> tray-gap: 4.2;
+    in-out property <float> tray-font-size: 11.0;
+    in-out property <bool> has-tray: false;
+    in-out property <bool> has-workspaces: false;
+    in-out property <float> media-width: 81.0;
+    in-out property <bool> has-visualizer: false;
+
+    in-out property <bool> meta-held: false;
+    in-out property <string> compositor: "";
+
+    // Top progress bars: ordered dots (kind 0) and bars (kind 1) for each side.
+    in-out property <[TopSegment]> top-left;
+    in-out property <[TopSegment]> top-right;
+    in-out property <float> top-bar-height: 6.0;
+    in-out property <float> top-bar-margin-left: 0.0;
+    in-out property <float> top-bar-margin-right: 0.0;
+    in-out property <float> top-bar-spacing: 0.0;
+
+    // Center island (config driven)
+    in-out property <float> bar-width: 126.0;
+    in-out property <float> bar-height: 28.0;
+    in-out property <image> bar-bg;
+    in-out property <float> bar-content-y: 4.0;
+    in-out property <[BarDot]> bar-left-dots;
+    in-out property <[BarDot]> bar-right-dots;
+    in-out property <float> bar-left-dots-y: 9.2;
+    in-out property <float> bar-right-dots-x: 104.4;
+    in-out property <float> bar-right-dots-y: 5.2;
+    in-out property <bool> osd-pill: true;
+    in-out property <float> osd-card-height: 93.555;
+    in-out property <image> osd-bg;
+    in-out property <bool> has-osd-bg: false;
+
+    // Bar center hotspot
+    in-out property <float> hotspot-size: 22.0;
+    in-out property <float> hotspot-dot-size: 3.2;
+    in-out property <float> hotspot-dot-opacity: 0.92;
+
+    // Hot edge surface dimensions (no visuals, input only)
+    in-out property <float> hot-edge-width: 320.0;
+    in-out property <float> hot-edge-height: 2.0;
+
+    in-out property <string> bar-network: "";
+    in-out property <bool> bar-network-connected: true;
+    in-out property <string> bar-time: "";
+    in-out property <string> bar-workspace: "1";
+    in-out property <bool> flag-mic: false;
+    in-out property <bool> flag-notif: false;
+    in-out property <bool> flag-vol: false;
+
+    // OSD system card (text and bar fractions pre-formatted in Rust)
+    in-out property <string> sys-battery-text: "B--";
+    in-out property <float> sys-battery-fraction: 0.0;
+    in-out property <string> sys-temp-text: "T--";
+    in-out property <float> sys-temp-fraction: 0.0;
+    in-out property <string> sys-cpu-text: "C--";
+    in-out property <float> sys-cpu-fraction: 0.0;
+    in-out property <string> sys-memory-text: "M--";
+    in-out property <float> sys-memory-fraction: 0.0;
+
+    // 12 visualizer bars, already clamped and padded to 0.08 minimum
+    in-out property <[float]> levels;
+
+    // OSD media card
+    in-out property <bool> has-media: false;
+    in-out property <bool> has-cover: false;
+    in-out property <image> cover;
+    in-out property <image> media-bg;
+    in-out property <float> media-scale: 1.0;
+    in-out property <float> media-padding-y: 3.0;
+    in-out property <float> media-clock-size: 64.8;
+    in-out property <float> media-vis-width: 64.8;
+    in-out property <float> media-vis-height: 48.6;
+    in-out property <float> media-level-width: 2.925;
+    in-out property <float> media-level-spacing: 2.7;
+    in-out property <float> media-level-radius: 1.46;
+    in-out property <color> media-color-a: #121318;
+    in-out property <color> media-color-b: #121318;
+
+    // Analog clock (OSD media card)
+    in-out property <image> clock-face;
+
+    // Top progress bars
+    in-out property <float> top-cpu: 0.0;
+    in-out property <float> top-memory: 0.0;
+    // Consumed battery fraction: (100 - level) / 100; nearly empty at full charge.
+    in-out property <float> top-battery: 0.0;
+    in-out property <bool> battery-low: false;
+    in-out property <float> top-temperature: 0.0;
+
+    // actions from ui-template.json
+    callback activate-workspace(int, string);
+    callback focus-window(string);
+    callback popup-action(string);
+    callback hide-osd();
+    callback hotspot-clicked();
+    callback hot-edge-hover(bool);
+}

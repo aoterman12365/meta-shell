@@ -1,0 +1,614 @@
+// Slint port of meta-shell's original ui-template.json / theme.json.
+// Geometry and colors follow the compiled template (ui_scale 1.35); reusable
+// colors/radii live in theme.slint.
+
+import { State, BarDot, TopSegment } from "state.slint";
+import { Theme } from "theme.slint";
+export { Theme } from "theme.slint";
+export { State, WorkspaceData, WindowData, TrayData, TopSegment, BarDot } from "state.slint";
+
+component Sep inherits Rectangle {
+    width: 12.15px;
+    vertical-stretch: 1;
+
+    Rectangle {
+        x: 5.575px;
+        y: parent.height * 0.20;
+        width: 1px;
+        height: parent.height * 0.60;
+        border-radius: 0.5px;
+        background: Theme.separator;
+    }
+}
+
+component AnalogClock inherits Rectangle {
+    in property <length> d: 64.8px;
+    width: d;
+    height: d;
+
+    // Ticks and hands are rasterized together in Rust once per second; Slint's
+    // software Path renderer doesn't clip to partial-render dirty regions reliably.
+    Image {
+        x: 0;
+        y: 0;
+        width: d;
+        height: d;
+        source: State.clock-face;
+    }
+    Rectangle { x: d * 0.47; y: d * 0.47; width: d * 0.06; height: d * 0.06; border-radius: d * 0.03; background: Theme.accent; }
+}
+
+component ClockContent inherits Rectangle {
+    in property <length> d: 64.8px;
+    width: d;
+    height: d;
+
+    Rectangle {
+        visible: State.has-cover;
+        x: 0;
+        y: 0;
+        width: d;
+        height: d;
+        border-radius: Theme.cover-radius;
+        clip: true;
+        Image {
+            x: 0;
+            y: 0;
+            width: d;
+            height: d;
+            source: State.cover;
+        }
+    }
+    Rectangle {
+        visible: State.has-cover;
+        x: 0;
+        y: 0;
+        width: d;
+        height: d;
+        border-radius: Theme.cover-radius;
+        background: rgba(10, 10, 12, 0.30);
+        border-width: 1px;
+        border-color: #ffffff33;
+    }
+    Rectangle {
+        visible: !State.has-cover;
+        x: 0;
+        y: 0;
+        width: d;
+        height: d;
+        border-radius: Theme.cover-radius;
+        background: #ffffff0e;
+        border-width: 1px;
+        border-color: #ffffff2b;
+    }
+    AnalogClock { x: 0; y: 0; d: root.d; }
+}
+
+component ClockStack inherits Rectangle {
+    width: State.media-clock-size * 1px;
+    height: State.media-clock-size * 1px;
+
+    ClockContent { x: 0; y: 0; d: State.media-clock-size * 1px; }
+    Rectangle {
+        visible: clock-touch.has-hover;
+        x: 0;
+        y: 0;
+        width: 100%;
+        height: 100%;
+        border-radius: Theme.cover-radius;
+        border-width: 1px;
+        border-color: #ffffff40;
+        background: #ffffff0d;
+    }
+    clock-touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        mouse-cursor: pointer;
+        clicked => {
+            State.popup-action("media");
+            State.hide-osd();
+        }
+    }
+}
+
+component SysRow inherits Rectangle {
+    in property <string> text;
+    in property <float> fraction;
+    height: 16.70625px;
+    width: 76.95px;
+    background: transparent;
+
+    Rectangle {
+        x: 0;
+        y: (parent.height - 8.1px) / 2;
+        width: 100%;
+        height: 8.1px;
+        border-radius: 4.05px;
+        background: Theme.metric-bar-track;
+    }
+    Rectangle {
+        x: 0;
+        y: (parent.height - 8.1px) / 2;
+        width: parent.width * clamp(root.fraction, 0.0, 1.0);
+        height: 8.1px;
+        border-radius: 4.05px;
+        background: Theme.metric-bar-fill;
+    }
+    Text {
+        text: root.text;
+        color: Theme.text;
+        font-family: "Liberation Sans";
+        font-size: 14.85px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        width: 100%;
+        height: 100%;
+    }
+}
+
+export component CenterIsland inherits Window {
+    preferred-width: State.bar-width * 1px;
+    preferred-height: State.bar-height * 1px;
+    background: transparent;
+
+    Image {
+        x: 0;
+        y: 0;
+        width: State.bar-width * 1px;
+        height: State.bar-height * 1px;
+        source: State.bar-bg;
+    }
+
+    HorizontalLayout {
+        x: 0;
+        y: State.bar-content-y * 1px;
+        width: 100%;
+        height: 16px;
+        alignment: center;
+
+        bar-time-text := Text {
+            text: State.bar-time;
+            color: Theme.text-bar;
+            font-family: "Liberation Sans";
+            font-size: 12px;
+            font-weight: 600;
+            height: 16px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+    Text {
+        // Center the workspace digit between the time's right edge and the right dots.
+        x: (bar-time-text.x + bar-time-text.width + State.bar-right-dots-x * 1px) / 2 - 9px;
+        y: State.bar-content-y * 1px;
+        width: 18px;
+        height: 16px;
+        text: State.bar-workspace;
+        color: Theme.text-bar;
+        font-family: "Liberation Sans";
+        font-size: 12px;
+        font-weight: 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    VerticalLayout {
+        // Center the left dots between the bar's left edge and the time's left edge,
+        // nudged slightly right to sit more visually central.
+        x: bar-time-text.x / 2 - 2.8px + 4px;
+        y: State.bar-left-dots-y * 1px;
+        spacing: 2.4px;
+        for d in State.bar-left-dots : Rectangle {
+            width: 5.6px;
+            height: 5.6px;
+            border-radius: 2.8px;
+            background: d.active ? Theme.flag : Theme.flag-off;
+        }
+    }
+    VerticalLayout {
+        x: State.bar-right-dots-x * 1px;
+        y: State.bar-right-dots-y * 1px;
+        spacing: 2.4px;
+        for d in State.bar-right-dots : Rectangle {
+            width: 5.6px;
+            height: 5.6px;
+            border-radius: 2.8px;
+            background: d.active ? Theme.flag : Theme.flag-off;
+        }
+    }
+}
+
+component TopSeg inherits Rectangle {
+    in property <TopSegment> seg;
+    width: seg.width * 1px;
+    height: State.top-bar-height * 1px;
+
+    if seg.kind == 1 : Rectangle {
+        x: 0;
+        y: (parent.height - seg.height * 1px) / 2;
+        width: seg.width * 1px;
+        height: seg.height * 1px;
+        border-radius: seg.radius * 1px;
+        background: seg.color.with-alpha(0.22);
+
+        Rectangle {
+            x: 0;
+            y: 0;
+            height: parent.height;
+            width: parent.width * clamp(seg.fraction, 0.0, 1.0);
+            border-radius: seg.radius * 1px;
+            background: seg.color;
+        }
+    }
+    if seg.kind == 0 : Rectangle {
+        x: 0;
+        y: (parent.height - seg.width * 1px) / 2;
+        width: seg.width * 1px;
+        height: seg.width * 1px;
+        border-radius: seg.width * 0.5 * 1px;
+        background: seg.color;
+    }
+}
+
+export component TopBars inherits Window {
+    preferred-width: 510px;
+    preferred-height: State.top-bar-height * 1px;
+    background: transparent;
+
+    HorizontalLayout {
+        width: 100%;
+        height: State.top-bar-height * 1px;
+        spacing: State.top-bar-spacing * 1px;
+        padding-left: State.top-bar-margin-left * 1px;
+        padding-right: State.top-bar-margin-right * 1px;
+
+        for seg in State.top-left : TopSeg { seg: seg; }
+
+        Rectangle { horizontal-stretch: 1; }
+
+        for seg in State.top-right : TopSeg { seg: seg; }
+    }
+}
+
+export component OsdPanel inherits Window {
+    background: transparent;
+
+    osd-card := Rectangle {
+        border-radius: State.osd-pill ? osd-card.height / 2 : Theme.osd-radius;
+        background: Theme.osd-bg;
+        clip: true;
+
+        Image {
+            visible: State.has-osd-bg;
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: 100%;
+            source: State.osd-bg;
+            image-fit: fill;
+        }
+        Rectangle {
+            x: 0;
+            y: 0;
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border-width: 1px;
+            border-color: Theme.osd-border;
+            border-radius: osd-card.border-radius;
+        }
+
+        HorizontalLayout {
+            padding-left: Theme.osd-pad-x;
+            padding-right: Theme.osd-pad-x;
+            padding-top: Theme.osd-pad-y;
+            padding-bottom: Theme.osd-pad-y;
+            spacing: Theme.osd-spacing;
+            alignment: center;
+
+            // System card
+            VerticalLayout {
+                vertical-stretch: 1;
+                alignment: center;
+                Rectangle {
+                    width: 89.1px;
+                    height: State.osd-card-height * 1px;
+                    border-radius: Theme.card-radius;
+                    background: sys-touch.has-hover ? Theme.card-hover : Theme.system-card-bg;
+                    border-width: 1px;
+                    border-color: Theme.system-card-border;
+
+                    VerticalLayout {
+                        padding: 6.075px;
+                        spacing: 3.375px;
+                        alignment: center;
+
+                        SysRow { text: State.sys-battery-text; fraction: State.sys-battery-fraction; }
+                        SysRow { text: State.sys-temp-text; fraction: State.sys-temp-fraction; }
+                        SysRow { text: State.sys-cpu-text; fraction: State.sys-cpu-fraction; }
+                        SysRow { text: State.sys-memory-text; fraction: State.sys-memory-fraction; }
+                    }
+                    sys-touch := TouchArea {
+                        width: 100%;
+                        height: 100%;
+                        mouse-cursor: pointer;
+                        clicked => {
+                            State.popup-action("control");
+                            State.hide-osd();
+                        }
+                    }
+                }
+            }
+
+            Sep { }
+
+            // Workspaces
+            HorizontalLayout {
+                visible: State.has-workspaces;
+                vertical-stretch: 1;
+                spacing: Theme.card-gap;
+                alignment: start;
+
+                for ws in State.workspaces : Rectangle {
+                    vertical-stretch: 1;
+                    border-radius: Theme.card-radius;
+                    background: Theme.workspace-card-bg;
+                    border-width: 1px;
+                    border-color: ws.urgent ? Theme.urgent : Theme.workspace-card-border;
+
+                    VerticalLayout {
+                        padding-left: 13.5px;
+                        padding-right: 13.5px;
+                        // Divider sits on the same horizontal line as the system card's
+                        // battery bar bottom edge (card center - 21.76875).
+                        padding-top: State.osd-card-height * 0.5 * 1px - 45.86625px;
+                        padding-bottom: 6.75px;
+                        spacing: 2.7px;
+
+                        Text {
+                            text: ws.label;
+                            color: ws.active ? Theme.text : Theme.text-dim;
+                            font-family: "Liberation Sans";
+                            font-size: 15.12px;
+                            font-weight: 600;
+                            height: 21.06px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        Rectangle {
+                            height: 0.675px;
+                            width: 100%;
+                            border-radius: 0.3375px;
+                            background: ws.active ? Theme.accent.with-alpha(0.5) : Theme.divider;
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                        HorizontalLayout {
+                            alignment: center;
+                            Rectangle {
+                                width: ws.windows-width * 1px;
+                                height: 47.52px;
+
+                                Rectangle {
+                                    visible: ws.window-count == 0;
+                                    x: (parent.width - 31.05px) / 2;
+                                    y: (47.52px - 31.05px) / 2;
+                                    width: 31.05px;
+                                    height: 31.05px;
+                                    border-radius: 9.45px;
+                                    background: ph-touch.has-hover ? #ffffff1f : #ffffff0d;
+                                    border-width: 1px;
+                                    border-color: ph-touch.has-hover ? #ffffff66 : #ffffff33;
+
+                                    ph-touch := TouchArea {
+                                        width: 100%;
+                                        height: 100%;
+                                        mouse-cursor: pointer;
+                                        clicked => { State.activate-workspace(ws.id, ws.name); }
+                                    }
+                                }
+                                for w in State.windows : Rectangle {
+                                    visible: w.workspace-id == ws.id && w.order < 5;
+                                    x: w.tile-x * 1px;
+                                    y: 0;
+                                    width: 47.52px;
+                                    height: 47.52px;
+                                    border-radius: Theme.tile-radius;
+                                    background: w.focused ? Theme.accent-soft : wt-touch.has-hover ? #ffffff1a : #ffffff08;
+                                    border-width: w.focused ? 1.35px : wt-touch.has-hover ? 1px : 0px;
+                                    border-color: w.focused ? Theme.accent : wt-touch.has-hover ? #ffffff45 : transparent;
+                                    opacity: !w.focused && w.minimized ? 0.45 : 1.0;
+                                    clip: true;
+
+                                    Image {
+                                        visible: w.has-icon;
+                                        x: 0;
+                                        y: 0;
+                                        width: 47.52px;
+                                        height: 47.52px;
+                                        source: w.icon;
+                                    }
+                                    Rectangle {
+                                        visible: !w.has-icon;
+                                        x: 0;
+                                        y: 0;
+                                        width: 47.52px;
+                                        height: 47.52px;
+                                        border-radius: 8.1px;
+                                        background: w.minimized ? #ffffff17 : #ffffff2b;
+                                    }
+                                    wt-touch := TouchArea {
+                                        width: 100%;
+                                        height: 100%;
+                                        mouse-cursor: pointer;
+                                        clicked => { State.focus-window(w.id); }
+                                    }
+                                }
+                                Text {
+                                    visible: ws.overflow != "";
+                                    x: ws.overflow-x * 1px;
+                                    y: 0;
+                                    width: ws.overflow-width * 1px;
+                                    height: 47.52px;
+                                    text: ws.overflow;
+                                    color: Theme.text;
+                                    font-size: 14.85px;
+                                    font-weight: 400;
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                }
+                            }
+                        }
+                        Rectangle { vertical-stretch: 1; }
+                    }
+                }
+            }
+
+            Sep { visible: State.has-tray; }
+
+            // Tray (used rows = min(items, 4), column-major)
+            VerticalLayout {
+                visible: State.has-tray;
+                vertical-stretch: 1;
+                alignment: center;
+                Rectangle {
+                    width: State.tray-width * 1px;
+                    height: State.tray-height * 1px;
+
+                    for item in State.tray : Rectangle {
+                        x: item.col * (State.tray-cell + State.tray-gap) * 1px;
+                        y: item.row * (State.tray-cell + State.tray-gap) * 1px;
+                        width: State.tray-cell * 1px;
+                        height: State.tray-cell * 1px;
+                        border-radius: State.tray-cell * 0.222 * 1px;
+                        background: item.attention ? #ff6f7d2e : (item-touch.has-hover ? #ffffff14 : transparent);
+                        border-width: item-touch.has-hover ? 1px : 0px;
+                        border-color: #ffffff26;
+                        clip: true;
+
+                        Image {
+                            visible: item.has-icon;
+                            x: 0;
+                            y: 0;
+                            width: 100%;
+                            height: 100%;
+                            source: item.icon;
+                        }
+                        Text {
+                            visible: !item.has-icon;
+                            text: item.letter;
+                            color: item.attention ? #ff6b6b : Theme.text-dim;
+                            font-size: State.tray-font-size * 1px;
+                            font-weight: 600;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            width: 100%;
+                            height: 100%;
+                        }
+                        item-touch := TouchArea {
+                            width: 100%;
+                            height: 100%;
+                            mouse-cursor: pointer;
+                            clicked => {
+                                State.popup-action("tray");
+                                State.hide-osd();
+                            }
+                        }
+                    }
+                }
+            }
+
+            Sep { visible: State.has-tray; }
+
+            // Media card: clock/cover + visualizer, palette gradient from cover art
+            VerticalLayout {
+                vertical-stretch: 1;
+                alignment: center;
+                Rectangle {
+                    width: State.media-width * 1px;
+                    height: State.osd-card-height * 1px;
+                    border-radius: Theme.media-radius;
+                    background: transparent;
+                    border-width: 1px;
+                    border-color: #ffffff21;
+
+                    Image {
+                        x: 0;
+                        y: 0;
+                        width: 100%;
+                        height: 100%;
+                        source: State.media-bg;
+                    }
+
+                    VerticalLayout {
+                        padding-left: 8.1px;
+                        padding-right: 8.1px;
+                        alignment: center;
+
+                        HorizontalLayout {
+                            width: 100%;
+                            height: State.media-clock-size * 1px;
+                            spacing: 12.15px;
+                            alignment: center;
+
+                            ClockStack { }
+
+                            Rectangle {
+                                visible: State.has-visualizer;
+                                width: State.media-vis-width * 1px;
+                                height: State.media-vis-height * 1px;
+
+                                HorizontalLayout {
+                                    width: 100%;
+                                    height: 100%;
+                                    spacing: State.media-level-spacing * 1px;
+                                    alignment: start;
+
+                                    for v in State.levels : Rectangle {
+                                        width: State.media-level-width * 1px;
+                                        height: State.media-vis-height * 1px;
+                                        Rectangle {
+                                            x: 0;
+                                            y: parent.height - self.height;
+                                            width: State.media-level-width * 1px;
+                                            height: clamp(v, 0.0, 1.0) * State.media-vis-height * 1px;
+                                            border-radius: State.media-level-radius * 1px;
+                                            background: Theme.accent.with-alpha(0.82);
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component BarHotspotView inherits Window {
+    preferred-width: State.hotspot-size * 1px;
+    preferred-height: State.hotspot-size * 1px;
+    background: transparent;
+
+    Rectangle {
+        x: (parent.width - State.hotspot-dot-size * 1px) / 2;
+        y: (parent.height - State.hotspot-dot-size * 1px) / 2;
+        width: State.hotspot-dot-size * 1px;
+        height: State.hotspot-dot-size * 1px;
+        border-radius: State.hotspot-dot-size * 0.5 * 1px;
+        background: hotspot-touch.has-hover ? #ffffffff : transparent;
+        opacity: State.hotspot-dot-opacity;
+    }
+    hotspot-touch := TouchArea {
+        width: 100%;
+        height: 100%;
+        mouse-cursor: pointer;
+        clicked => { State.hotspot-clicked(); }
+    }
+}
+
+export component HotEdgeView inherits Window {
+    preferred-width: State.hot-edge-width * 1px;
+    preferred-height: State.hot-edge-height * 1px;
+    background: transparent;
+}

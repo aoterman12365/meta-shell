@@ -7,7 +7,7 @@
 ![Rust](https://img.shields.io/badge/Rust-2021-orange?logo=rust&logoColor=white)
 ![Wayland](https://img.shields.io/badge/Wayland-layer--shell-2ea44f)
 ![Nix Flake](https://img.shields.io/badge/Nix-flake-5277C3?logo=nixos&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-blue)
+![License](https://img.shields.io/badge/license-GPL--3.0-orange)
 
 <p align="center">
   <img src="docs/screenshot.png" alt="meta-shell 截图" width="880" />
@@ -163,4 +163,4 @@ meta-shell --preview /tmp/osd.png
 
 ## 📄 许可证
 
-MIT — 见 [LICENSE](LICENSE)。
+GPL-3.0-only — 见 [LICENSE](LICENSE)。

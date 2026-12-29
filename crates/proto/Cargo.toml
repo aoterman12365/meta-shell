@@ -1,0 +1,13 @@
+[package]
+name = "meta-shell-proto"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Typed data contract and wire framing shared by meta-shell daemons and frontends"
+
+[dependencies]
+serde.workspace = true
+bincode.workspace = true
+
+[dev-dependencies]
+serde_json.workspace = true

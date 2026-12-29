@@ -1,6 +1,14 @@
 {
   lib,
   rustPlatform,
+  pkg-config,
+  makeWrapper,
+  wayland,
+  libxkbcommon,
+  fontconfig,
+  freetype,
+  libGL,
+  vulkan-loader,
   dejavu_fonts,
 }:
 
@@ -10,6 +18,17 @@ rustPlatform.buildRustPackage {
 
   src = lib.cleanSource ./.;
   cargoLock.lockFile = ./Cargo.lock;
+
+  nativeBuildInputs = [
+    pkg-config
+    makeWrapper
+  ];
+  buildInputs = [
+    wayland
+    libxkbcommon
+    fontconfig
+    freetype
+  ];
 
   preCheck = ''
     export FONTCONFIG_FILE="$PWD/meta-shell-fonts.conf"
@@ -22,10 +41,20 @@ rustPlatform.buildRustPackage {
     EOF
   '';
 
+  postFixup = ''
+    wrapProgram $out/bin/meta-shell \
+      --prefix LD_LIBRARY_PATH : ${lib.makeLibraryPath [
+        libGL
+        vulkan-loader
+        wayland
+        libxkbcommon
+      ]}
+  '';
+
   meta = {
-    description = "Lightweight hold-Meta system, workspace and media OSD for Wayland layer-shell";
+    description = "Slint-based frontend for meta-shell's semantic data daemons";
     homepage = "https://github.com/aoterman12365/meta-shell";
-    license = lib.licenses.mit;
+    license = lib.licenses.gpl3Only;
     platforms = lib.platforms.linux;
     mainProgram = "meta-shell";
   };

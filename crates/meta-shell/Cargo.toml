@@ -5,7 +5,7 @@ edition.workspace = true
 license.workspace = true
 authors.workspace = true
 repository.workspace = true
-description = "Lightweight hold-Meta system, workspace and media OSD for Wayland layer-shell"
+description = "Slint-based frontend for meta-shell's semantic data daemons"
 
 [[bin]]
 name = "meta-shell"
@@ -15,10 +15,14 @@ path = "src/main.rs"
 libc.workspace = true
 serde.workspace = true
 serde_json.workspace = true
-tiny-skia.workspace = true
 image.workspace = true
-meta-gfx.workspace = true
-meta-ui.workspace = true
-wayland-client.workspace = true
-wayland-protocols-wlr.workspace = true
-wayland-protocols.workspace = true
+chrono.workspace = true
+env_logger.workspace = true
+log.workspace = true
+slint.workspace = true
+i-slint-core.workspace = true
+smithay-client-toolkit.workspace = true
+meta-shell-proto.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true

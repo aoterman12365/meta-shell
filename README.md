@@ -7,7 +7,7 @@
 ![Rust](https://img.shields.io/badge/Rust-2021-orange?logo=rust&logoColor=white)
 ![Wayland](https://img.shields.io/badge/Wayland-layer--shell-2ea44f)
 ![Nix Flake](https://img.shields.io/badge/Nix-flake-5277C3?logo=nixos&logoColor=white)
-![License](https://img.shields.io/badge/license-MIT-blue)
+![License](https://img.shields.io/badge/license-GPL--3.0-orange)
 
 <p align="center">
   <img src="docs/screenshot.png" alt="meta-shell screenshot" width="880" />
@@ -16,6 +16,70 @@
 A lightweight Rust Wayland frontend for compositors supporting `wlr-layer-shell`. One frontend process hosts the hold-Meta OSD, the floating center island bar and the top-edge metric bars.
 
 The backend services in [`meta-shell-daemon`](https://github.com/aoterman12365/meta-shell-daemon) publish **semantic data only**. All visual structure, geometry, typography, colors and state styling live in a static template and theme. The frontend compiles/loads the template once, binds runtime data and renders through [`meta-ui`](crates/meta-ui).
+
+## 🌿 Slint frontend branch
+
+This branch replaces the hand-written `meta-ui` / `meta-gfx` renderer in the `meta-shell`
+binary with a **compiled Slint frontend**. The backend contract is still semantic data
+only, but data now travels over typed Unix sockets instead of JSON files:
+
+```text
+meta-shell-daemon  ──►  typed frames (meta-shell-proto)  ──►  crates/meta-shell (Slint)
+  data-<ns>.json (legacy, optional)                              island / metrics / OSD
+  data-<ns>.sock (binary, push)                                  own Slint platform + sctk
+```
+
+- `crates/proto` is the shared data contract (`SystemView`, `WorkspacesView`, `MediaView`,
+  `TrayView`), vendored from `meta-shell-daemon`'s `meta-shell-proto` crate. The frontend
+  decodes frames into Rust structs and never parses JSON on the data path; JSON is only
+  used for the existing `workspaces.sock` control messages.
+- `crates/meta-shell/src/main.rs` starts one reader thread per namespace, drains typed
+  updates on a Slint timer, and drives three layer-shell surfaces:
+  `meta-shell-island` (top-center), `meta-shell-metrics` (top-right) and the
+  `meta-shell-osd` overlay (shown while `workspaces.meta_held` is true).
+- `crates/meta-shell/ui/app.slint` + `state.slint` hold the complete UI, compiled into the
+  binary with `slint-build` (no runtime `.slint` compilation, no template hot reload; the
+  UI is edited in source and rebuilt, while the data stays live over the sockets).
+- Wayland hosting is implemented directly in `crates/meta-shell/src/wayland.rs`: a small
+  Slint `Platform`/`WindowAdapter` (software renderer) on top of `smithay-client-toolkit`
+  (`zwlr_layer_shell_v1`, `wl_shm`, pointer, outputs). No third-party Slint platform crate.
+- The old `meta-gfx` / `meta-ui` renderer crates were removed from this branch (they remain
+  on `main`); only `crates/meta-shell` and the shared `crates/proto` contract are built.
+
+Build and run:
+
+```bash
+# terminal 1: stream sample typed frames (includes meta_held=true so the OSD shows)
+META_SHELL_RUNTIME_DIR=/tmp/meta-shell-demo cargo run -p meta-shell-proto --example mock_backend
+
+# terminal 2: Slint frontend on the same runtime directory
+META_SHELL_RUNTIME_DIR=/tmp/meta-shell-demo cargo run -p meta-shell
+```
+
+With real daemons running (see `meta-shell-daemon`), start the frontend directly:
+`target/debug/meta-shell`. The frontend
+connects to `$XDG_RUNTIME_DIR/meta-shell/data-{system,workspaces,media,tray}.sock` and
+sends `activate_workspace` / `focus_window` control messages to `workspaces.sock`.
+The `mock_backend` example is the easiest way to preview the OSD and all surfaces without
+a compositor session.
+
+> License: this branch links Slint and is therefore distributed under **GPL-3.0-only**
+> (the standalone daemon in `meta-shell-daemon` remains MIT).
+
+### UI configuration (`ui.json`)
+
+Geometry, colors, top-bar items and interaction regions are read from
+`~/.config/meta-shell/ui.json` (override with `META_SHELL_UI_CONFIG`) and hot-reloaded when
+the file changes; see [`examples/ui.json`](examples/ui.json) for all keys and defaults. The
+glass notch background is generated as an RGBA bitmap from `bar.radius_top/radius_bottom`
+(or loaded from `bar.glass_image`), the media capsule gradient is rendered to a rounded
+bitmap from `media.*`, and top-bar groups are built from `top_bars.left/right` with endpoint
+and separator dots (`n` bars get `n+1` dots). `hot_edge` recreates the top-edge hover strip
+and `hotspot` the clickable dot in the middle of the glass bar; both show the OSD and it
+hides again after `hot_edge.hide_delay_ms` once the pointer leaves the OSD/edge/hotspot.
+`tray.order` lists tray item ids/titles to show first in the OSD tray (default
+`["network", "battery"]`; the daemon publishes those two as real StatusNotifierItem tray
+icons), `tray.hidden` hides items and `tray.reverse` reverses the rest.
 
 ## 🧩 Architecture
 
@@ -163,4 +227,4 @@ Override runtime/config paths with `META_SHELL_RUNTIME_DIR` / `META_SHELL_CONFIG
 
 ## 📄 License
 
-MIT — see [LICENSE](LICENSE).
+GPL-3.0-only — see [LICENSE](LICENSE).
